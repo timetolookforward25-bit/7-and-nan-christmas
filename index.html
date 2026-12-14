@@ -263,12 +263,14 @@ photoFiles.forEach((file, index) => {
   image.alt = `我们的照片 ${index + 1}`;
   image.loading = 'lazy';
   image.decoding = 'async';
+  image.fetchPriority = 'low';
 
   const number = document.createElement('span');
   number.textContent = String(index + 1).padStart(2, '0');
 
   item.append(image, number);
   item.addEventListener('click', () => {
+    fullPhoto.decoding = 'async';
     fullPhoto.src = file;
     photoViewer.classList.add('show');
   });
@@ -296,6 +298,7 @@ const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
 let down = false;
 let moved = false;
+let activePointers = 0;
 let lastX = 0;
 let lastY = 0;
 let rotY = 0;
@@ -307,17 +310,26 @@ let startY = 0;
 const canvas = renderer.domElement;
 
 canvas.addEventListener('pointerdown', event => {
+  if (activePointers === 0) {
+    moved = false;
+    startX = event.clientX;
+    startY = event.clientY;
+  } else {
+    moved = true;
+  }
+  activePointers++;
   down = true;
-  moved = false;
   lastX = event.clientX;
   lastY = event.clientY;
-  startX = event.clientX;
-  startY = event.clientY;
   canvas.setPointerCapture(event.pointerId);
 });
 
 canvas.addEventListener('pointermove', event => {
   if (!down) return;
+  if (activePointers > 1) {
+    moved = true;
+    return;
+  }
   const dx = event.clientX - lastX;
   const dy = event.clientY - lastY;
   if (Math.abs(event.clientX - startX) + Math.abs(event.clientY - startY) > 6) {
@@ -331,8 +343,9 @@ canvas.addEventListener('pointermove', event => {
 });
 
 canvas.addEventListener('pointerup', event => {
-  down = false;
-  if (!moved) {
+  activePointers = Math.max(0, activePointers - 1);
+  down = activePointers > 0;
+  if (activePointers === 0 && !moved) {
     const rect = canvas.getBoundingClientRect();
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -345,7 +358,9 @@ canvas.addEventListener('pointerup', event => {
 });
 
 canvas.addEventListener('pointercancel', () => {
+  activePointers = 0;
   down = false;
+  moved = true;
 });
 
 canvas.addEventListener('wheel', event => {
@@ -416,6 +431,15 @@ window.addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(devicePixelRatio, isIPhone ? 1 : 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
+</script>
+<script>
+(() => {
+  const overlay = document.getElementById('loading');
+  const hide = () => overlay && overlay.classList.add('hide');
+  window.addEventListener('load', () => setTimeout(hide, 350), { once: true });
+  // Fallback also covers CDN or WebGL startup failures.
+  setTimeout(hide, 6000);
+})();
 </script>
 </body>
 </html>

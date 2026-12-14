@@ -252,6 +252,15 @@ const galleryGrid = document.getElementById('galleryGrid');
 const photoViewer = document.getElementById('photoViewer');
 const fullPhoto = document.getElementById('fullPhoto');
 
+// 用图片代理按需转换成 WebP：缩略图 360px，大图 1600px。
+// 原始照片仍保存在 GitHub，不需要删除或重新上传。
+const rawImageBase = 'https://raw.githubusercontent.com/timetolookforward25-bit/7-and-nan-christmas/main/';
+function optimizedImageUrl(file, width, quality) {
+  const source = rawImageBase + file;
+  return 'https://wsrv.nl/?url=' + encodeURIComponent(source) +
+    '&w=' + width + '&output=webp&q=' + quality + '&we=1&maxage=1y';
+}
+
 photoFiles.forEach((file, index) => {
   const item = document.createElement('button');
   item.className = 'thumb';
@@ -259,11 +268,16 @@ photoFiles.forEach((file, index) => {
   item.setAttribute('aria-label', `查看第 ${index + 1} 张照片`);
 
   const image = document.createElement('img');
-  image.src = file;
+  image.src = optimizedImageUrl(file, 360, 74);
   image.alt = `我们的照片 ${index + 1}`;
   image.loading = 'lazy';
   image.decoding = 'async';
   image.fetchPriority = 'low';
+  // 图片代理暂时不可用时，退回 GitHub 原图，保证照片仍可看。
+  image.onerror = () => {
+    image.onerror = null;
+    image.src = file;
+  };
 
   const number = document.createElement('span');
   number.textContent = String(index + 1).padStart(2, '0');
@@ -271,7 +285,11 @@ photoFiles.forEach((file, index) => {
   item.append(image, number);
   item.addEventListener('click', () => {
     fullPhoto.decoding = 'async';
-    fullPhoto.src = file;
+    fullPhoto.onerror = () => {
+      fullPhoto.onerror = null;
+      fullPhoto.src = file;
+    };
+    fullPhoto.src = optimizedImageUrl(file, 1600, 84);
     photoViewer.classList.add('show');
   });
   galleryGrid.appendChild(item);
@@ -285,11 +303,13 @@ gallery.addEventListener('click', event => {
 });
 document.getElementById('photoClose').addEventListener('click', () => {
   photoViewer.classList.remove('show');
+  fullPhoto.onerror = null;
   fullPhoto.src = '';
 });
 photoViewer.addEventListener('click', event => {
   if (event.target === photoViewer) {
     photoViewer.classList.remove('show');
+    fullPhoto.onerror = null;
     fullPhoto.src = '';
   }
 });

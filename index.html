@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071b15">
+<title>7和楠的圣诞树</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;min-height:100vh;overflow-x:hidden;
+background:radial-gradient(ellipse at 50% 35%,#214735,#071710 75%);
+color:#ffe8b0;font-family:"Microsoft YaHei",serif;
+text-align:center
+}
+h1{font-size:32px;letter-spacing:5px;margin:35px 0 12px;text-shadow:0 0 20px #ffdc83}
+.desc{font-size:14px;line-height:2;color:#e9d9b8;padding:0 15px}
+.tree{position:relative;width:360px;height:510px;max-width:100%;margin:10px auto}
+.tier{position:absolute;left:50%;transform:translateX(-50%);width:0;height:0;border-left:var(--w) solid transparent;border-right:var(--w) solid transparent;border-bottom:var(--h) solid var(--c)}
+.t1{top:25px;--w:55px;--h:125px;--c:#1b6648}
+.t2{top:90px;--w:95px;--h:155px;--c:#15583c}
+.t3{top:175px;--w:140px;--h:180px;--c:#104a34}
+.t4{top:270px;--w:175px;--h:190px;--c:#0b3b2b}
+.trunk{position:absolute;top:430px;left:calc(50% - 19px);width:38px;height:65px;background:#80502f}
+.star{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:42px;color:#ffe58e;text-shadow:0 0 20px gold;animation:shine 1.5s infinite alternate}
+@keyframes shine{to{filter:brightness(1.7)}}
+.photo{position:absolute;width:76px;height:76px;padding:4px;border-radius:50%;background:linear-gradient(135deg,#fff1b4,#ad7931,#ffe6a0);box-shadow:0 0 15px #ffda7955;z-index:3;cursor:pointer}
+.photo img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #fff1c5}
+.p1{top:52px;left:calc(50% - 38px)}
+.p2{top:145px;left:calc(50% - 125px)}
+.p3{top:145px;left:calc(50% + 49px)}
+.p4{top:260px;left:calc(50% - 160px)}
+.p5{top:260px;left:calc(50% + 84px)}
+.p6{top:370px;left:calc(50% - 100px)}
+.p7{top:370px;left:calc(50% + 24px)}
+.light{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff0a8;box-shadow:0 0 10px 4px #ffdc73;z-index:2;animation:blink 1s infinite alternate}
+@keyframes blink{to{opacity:.3}}
+.signature{font-size:25px;letter-spacing:6px;color:#ffe2a0;margin-top:0}
+.signature small{display:block;font-size:10px;letter-spacing:3px;margin-top:10px;color:#c9b58d}
+.hint{font-size:11px;color:#c7b895;margin:15px}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+.flake{position:absolute;top:-15px;color:white;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(110vh) translateX(40px)}}
+.modal{display:none;position:fixed;inset:0;background:#000e;z-index:10;align-items:center;justify-content:center;padding:20px}
+.modal.open{display:flex}
+.modal img{max-width:95%;max-height:85vh;object-fit:contain;border:4px solid #e9cb82;border-radius:10px}
+@media(max-width:390px){.tree{transform:scale(.88);transform-origin:top center;margin-bottom:-60px}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<h1>7和楠的圣诞树</h1>
+<p class="desc">遇见你之前，圣诞只是一个节日。<br>遇见你之后，每一天都值得期待。</p>
+
+<div class="tree">
+<div class="star">★</div>
+<div class="tier t1"></div>
+<div class="tier t2"></div>
+<div class="tier t3"></div>
+<div class="tier t4"></div>
+<div class="trunk"></div>
+
+<div class="photo p1"><img src="Image_1797233839204_930.jpg"></div>
+<div class="photo p2"><img src="Image_1797233841576_939.jpg"></div>
+<div class="photo p3"><img src="Image_1797233843479_303.jpg"></div>
+<div class="photo p4"><img src="Image_1797233847870_958.jpg"></div>
+<div class="photo p5"><img src="Image_1797233851050_363.jpg"></div>
+<div class="photo p6"><img src="Image_1797233973257_87.jpg"></div>
+<div class="photo p7"><img src="Image_1797234018757_38.png"></div>
+</div>
+
+<div class="signature">
+7 &amp; 楠
+<small>MERRY CHRISTMAS · ALWAYS WITH YOU</small>
+</div>
+<p class="hint">轻触照片，看看被珍藏的瞬间</p>
+
+<div class="modal" id="modal">
+<img id="big">
+</div>
+
+<script>
+const snow=document.getElementById('snow');
+for(let i=0;i<45;i++){
+let f=document.createElement('span');
+f.className='flake';
+f.textContent='❄';
+f.style.left=Math.random()*100+'%';
+f.style.fontSize=(8+Math.random()*12)+'px';
+f.style.animationDuration=(6+Math.random()*10)+'s';
+f.style.animationDelay=(-Math.random()*15)+'s';
+snow.appendChild(f);
+}
+document.querySelectorAll('.photo').forEach(p=>{
+p.onclick=()=>{
+document.getElementById('big').src=p.querySelector('img').src;
+document.getElementById('modal').classList.add('open');
+};
+});
+document.getElementById('modal').onclick=()=>{
+document.getElementById('modal').classList.remove('open');
+};
+const tree=document.querySelector('.tree');
+for(let i=0;i<22;i++){
+let l=document.createElement('i');
+l.className='light';
+l.style.top=(100+i*13)+'px';
+l.style.left=(15+Math.random()*70)+'%';
+tree.appendChild(l);
+}
+</script>
+</body>
+</html>

@@ -7,21 +7,30 @@
 <title>7和楠的圣诞树</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030307;color:#fff;font-family:Georgia,"Noto Serif SC",serif}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#09030a;color:#fff;font-family:Georgia,"Noto Serif SC",serif}
 #stage{position:fixed;inset:0}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 #top{position:fixed;top:5.5%;left:0;width:100%;text-align:center;pointer-events:none;text-shadow:0 0 16px #f7dca5,0 2px 8px #000}
-h1{font-size:clamp(23px,5vw,42px);font-weight:400;letter-spacing:.24em;margin:0 0 10px;color:#fff0dc}
-#sub{font-size:clamp(10px,2.5vw,14px);letter-spacing:.18em;color:#e5cba9}
+h1{font-size:clamp(23px,5vw,42px);font-weight:400;letter-spacing:.24em;margin:0 0 10px;color:#ffe1f3}
+#sub{font-size:clamp(10px,2.5vw,14px);letter-spacing:.18em;color:#f5b9df}
 #bottom{position:fixed;bottom:5%;left:0;width:100%;text-align:center;pointer-events:none;text-shadow:0 0 12px #e8c47d}
-#signature{font-size:clamp(21px,4vw,30px);letter-spacing:.35em;color:#f5dfb7}
-#hint{font:11px/1.8 sans-serif;letter-spacing:.12em;color:#cbbba4;margin-top:9px}
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:#030307;color:#e8d6b7;letter-spacing:.2em;z-index:5;transition:opacity .7s}
+#signature{font-size:clamp(21px,4vw,30px);letter-spacing:.35em;color:#ffd5ed}
+#hint{font:11px/1.8 sans-serif;letter-spacing:.12em;color:#dba9ca;margin-top:9px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#09030a;color:#ffd5ed;letter-spacing:.2em;z-index:5;transition:opacity .7s}
 #loading.hide{opacity:0;pointer-events:none}
-#viewer{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:8;padding:24px}
-#viewer.show{display:flex}
-#viewer img{max-width:92vw;max-height:82vh;object-fit:contain;border:2px solid #e8c98f;box-shadow:0 0 35px #e8c98f66}
-#close{position:absolute;right:22px;top:22px;color:#fff;background:#ffffff22;border:1px solid #ffffff55;border-radius:50%;width:42px;height:42px;font-size:24px}
+#gallery,#photoViewer{position:fixed;inset:0;z-index:8;display:none;align-items:center;justify-content:center;background:rgba(5,0,8,.88);backdrop-filter:blur(8px);padding:18px}
+#gallery.show,#photoViewer.show{display:flex}
+.gallery-panel{position:relative;width:min(560px,100%);max-height:86vh;overflow:auto;padding:28px 18px 20px;border:1px solid #e98acb88;border-radius:20px;background:linear-gradient(160deg,#281025f2,#09050cf5);box-shadow:0 0 35px #e75bb755}
+.gallery-panel h2{margin:0;text-align:center;font-size:23px;font-weight:400;letter-spacing:.18em;color:#ffe0f2}
+.gallery-panel p{margin:8px 0 20px;text-align:center;font-size:12px;letter-spacing:.08em;color:#d7a9c8}
+.gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.thumb{position:relative;overflow:hidden;aspect-ratio:3/4;padding:0;border:1px solid #e9a7d2;border-radius:10px;background:#21101f}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.thumb span{position:absolute;left:6px;bottom:6px;padding:3px 6px;border-radius:10px;background:#160915bb;color:#ffe6f5;font:10px sans-serif}
+.close{position:absolute;right:12px;top:10px;width:34px;height:34px;border:1px solid #ffffff55;border-radius:50%;background:#ffffff18;color:white;font-size:22px;z-index:2}
+.photo-overlay{background:rgba(0,0,0,.94)}
+#fullPhoto{max-width:94vw;max-height:84vh;object-fit:contain;border:1px solid #f0acd5;box-shadow:0 0 30px #e75bb766;border-radius:4px}
+@media(max-width:380px){.gallery-grid{gap:7px}.gallery-panel{padding:26px 12px 16px}}
 </style>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
@@ -30,9 +39,10 @@ h1{font-size:clamp(23px,5vw,42px);font-weight:400;letter-spacing:.24em;margin:0 
 <body>
 <div id="stage"></div>
 <div id="top"><h1>7和楠的圣诞树</h1><div id="sub">A LITTLE UNIVERSE, MADE OF OUR MEMORIES</div></div>
-<div id="bottom"><div id="signature">7 &amp; 楠</div><div id="hint">拖动旋转 · 双指/滚轮缩放 · 点击照片查看</div></div>
+<div id="bottom"><div id="signature">7 &amp; 楠</div><div id="hint">点击粉色圣诞树 · 打开我们的照片</div></div>
 <div id="loading">正在点亮我们的圣诞树…</div>
-<div id="viewer"><button id="close" aria-label="关闭">×</button><img id="large" alt="珍藏的瞬间"></div>
+<div id="gallery" class="overlay"><section class="gallery-panel"><button id="treeClose" class="close" aria-label="关闭">×</button><h2>我们的回忆</h2><p>每一张，都是一个闪闪发光的瞬间</p><div id="galleryGrid" class="gallery-grid"></div></section></div>
+<div id="photoViewer" class="overlay photo-overlay"><button id="photoClose" class="close" aria-label="关闭">×</button><img id="fullPhoto" alt="完整照片"></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -67,24 +77,27 @@ renderer.toneMappingExposure = 1.45;
 document.getElementById('stage').appendChild(renderer.domElement);
 
 scene.add(new THREE.AmbientLight(0xffdcb0, 1.05));
-const keyLight = new THREE.PointLight(0xffd58a, 100, 30);
+const keyLight = new THREE.PointLight(0xff8acb, 115, 30);
 keyLight.position.set(0, 5, 4);
 scene.add(keyLight);
-const pinkLight = new THREE.PointLight(0xf6b9e8, 48, 18);
+const pinkLight = new THREE.PointLight(0xff4fbd, 75, 20);
 pinkLight.position.set(-3, 1, 2);
 scene.add(pinkLight);
-const goldLight = new THREE.PointLight(0xffc65d, 65, 20);
+const goldLight = new THREE.PointLight(0xffa9dc, 75, 22);
 goldLight.position.set(4, -1, -2);
 scene.add(goldLight);
 
 const tree = new THREE.Group();
 scene.add(tree);
+const treeCoreGlow = new THREE.PointLight(0xff55bd, 34, 11);
+treeCoreGlow.position.set(0, 0.1, 0);
+tree.add(treeCoreGlow);
 const treeHeight = 6.7;
 const baseRadius = 2.35;
 
 // 粉色螺旋粒子
 const spiralPositions = [];
-const spiralCount = isIPhone ? 2600 : 7200;
+const spiralCount = isIPhone ? 4200 : 9500;
 for (let i = 0; i < spiralCount; i++) {
   const t = i / (spiralCount - 1);
   const angle = t * Math.PI * 2 * 7.3;
@@ -100,17 +113,17 @@ for (let i = 0; i < spiralCount; i++) {
 const spiralGeometry = new THREE.BufferGeometry();
 spiralGeometry.setAttribute('position', new THREE.Float32BufferAttribute(spiralPositions, 3));
 tree.add(new THREE.Points(spiralGeometry, new THREE.PointsMaterial({
-  color: 0xffd9f2, size: 0.052, transparent: true, opacity: 0.95,
+  color: 0xff69c9, size: isIPhone ? 0.064 : 0.058, transparent: true, opacity: 1,
   blending: THREE.AdditiveBlending, depthWrite: false
 })));
 
 // 树体闪烁粒子
-const particleCount = isIPhone ? 3000 : 12500;
+const particleCount = isIPhone ? 5200 : 17000;
 const positions = new Float32Array(particleCount * 3);
 const colors = new Float32Array(particleCount * 3);
-const colorPink = new THREE.Color(0xffd6f1);
-const colorGold = new THREE.Color(0xffc65e);
-const colorWhite = new THREE.Color(0xffffff);
+const colorPink = new THREE.Color(0xff63c7);
+const colorGold = new THREE.Color(0xffc1e6);
+const colorWhite = new THREE.Color(0xffe5f5);
 for (let i = 0; i < particleCount; i++) {
   const y = Math.random() * treeHeight - 3;
   const t = (y + 3) / treeHeight;
@@ -119,7 +132,8 @@ for (let i = 0; i < particleCount; i++) {
   positions[i * 3] = Math.cos(angle) * radius;
   positions[i * 3 + 1] = y;
   positions[i * 3 + 2] = Math.sin(angle) * radius;
-  const color = Math.random() < 0.18 ? colorGold : (Math.random() < 0.5 ? colorPink : colorWhite);
+  const pick = Math.random();
+  const color = pick < 0.12 ? colorGold : (pick < 0.78 ? colorPink : colorWhite);
   colors[i * 3] = color.r;
   colors[i * 3 + 1] = color.g;
   colors[i * 3 + 2] = color.b;
@@ -128,7 +142,7 @@ const dustGeometry = new THREE.BufferGeometry();
 dustGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 dustGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
-  size: 0.035, vertexColors: true, transparent: true, opacity: 0.82,
+  size: isIPhone ? 0.052 : 0.044, vertexColors: true, transparent: true, opacity: 0.96,
   blending: THREE.AdditiveBlending, depthWrite: false
 }));
 tree.add(dust);
@@ -144,7 +158,7 @@ for (let i = 0; i < 1800; i++) {
 const ribbonGeometry = new THREE.BufferGeometry();
 ribbonGeometry.setAttribute('position', new THREE.Float32BufferAttribute(ribbonPositions, 3));
 tree.add(new THREE.Points(ribbonGeometry, new THREE.PointsMaterial({
-  color: 0xffc75e, size: 0.026, transparent: true, opacity: 0.9,
+  color: 0xff73c9, size: 0.038, transparent: true, opacity: 1,
   blending: THREE.AdditiveBlending, depthWrite: false
 })));
 
@@ -164,10 +178,10 @@ for (let i = 0; i < 10; i++) {
 starShape.closePath();
 const star = new THREE.Mesh(
   new THREE.ShapeGeometry(starShape),
-  new THREE.MeshBasicMaterial({ color: 0xfff1b3, side: THREE.DoubleSide })
+  new THREE.MeshBasicMaterial({ color: 0xffd5ed, side: THREE.DoubleSide })
 );
 starGroup.add(star);
-const starGlow = new THREE.PointLight(0xffe7a0, 18, 5);
+const starGlow = new THREE.PointLight(0xff8bd2, 28, 6);
 starGlow.position.set(0, 0, 0.3);
 starGroup.add(starGlow);
 
@@ -179,8 +193,8 @@ for (let i = 0; i < 5; i++) {
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(2.35 + i * 0.34, 2.37 + i * 0.34, 180),
     new THREE.MeshBasicMaterial({
-      color: i % 2 ? 0x9c6a36 : 0xe4b96c,
-      transparent: true, opacity: 0.22, side: THREE.DoubleSide
+      color: i % 2 ? 0xb84c91 : 0xffb5df,
+      transparent: true, opacity: 0.34, side: THREE.DoubleSide
     })
   );
   ring.rotation.x = -Math.PI / 2;
@@ -200,7 +214,7 @@ for (let i = 0; i < floorCount; i++) {
 const floorGeometry = new THREE.BufferGeometry();
 floorGeometry.setAttribute('position', new THREE.BufferAttribute(floorPositions, 3));
 ground.add(new THREE.Points(floorGeometry, new THREE.PointsMaterial({
-  color: 0xe8b95e, size: 0.026, transparent: true, opacity: 0.72,
+  color: 0xff9bd7, size: 0.03, transparent: true, opacity: 0.82,
   blending: THREE.AdditiveBlending, depthWrite: false
 })));
 
@@ -220,103 +234,61 @@ scene.add(new THREE.Points(snowGeometry, new THREE.PointsMaterial({
   color: 0xffffff, size: 0.035, transparent: true, opacity: 0.75, depthWrite: false
 })));
 
-// 照片框和照片纹理
-const photoGroup = new THREE.Group();
-tree.add(photoGroup);
-const photoMeshes = [];
-const loader = new THREE.TextureLoader();
-const frameMaterial = new THREE.MeshBasicMaterial({
-  color: 0xe7c17a, side: THREE.DoubleSide
-});
+// 点击树后显示七张小照片；点击小照片查看原图
+const treeHitArea = new THREE.Mesh(
+  new THREE.ConeGeometry(2.45, 6.65, 48, 1, false),
+  new THREE.MeshBasicMaterial({
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  })
+);
+treeHitArea.position.set(0, 0.25, 0);
+tree.add(treeHitArea);
 
-photoFiles.forEach((file, i) => {
-  const t = (i + 0.5) / photoFiles.length;
-  const angle = t * Math.PI * 2 + 0.3;
-  const radius = 0.75 + (1 - t) * 1.25;
-  const y = -2.55 + t * 5.5;
-
-  const frame = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.96, 1.16),
-    frameMaterial
-  );
-  frame.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
-  frame.lookAt(0, y, 0);
-  frame.userData.photo = file;
-  photoGroup.add(frame);
-
-  const photoMaterial = new THREE.MeshBasicMaterial({
-    color: 0x66594d, side: THREE.DoubleSide
-  });
-  const photo = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.86, 1.06),
-    photoMaterial
-  );
-  photo.position.z = 0.012;
-  frame.add(photo);
-  photo.userData.photo = file;
-  photoMeshes.push(photo);
-});
-
-// 异步并行加载照片，先显示树，再补齐照片
-let loadedPhotos = 0;
-function hideLoading() {
-  document.getElementById('loading').classList.add('hide');
-}
-setTimeout(hideLoading, 5000);
+const gallery = document.getElementById('gallery');
+const galleryGrid = document.getElementById('galleryGrid');
+const photoViewer = document.getElementById('photoViewer');
+const fullPhoto = document.getElementById('fullPhoto');
 
 photoFiles.forEach((file, index) => {
-  loader.load(
-    file,
-    texture => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.generateMipmaps = false;
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
+  const item = document.createElement('button');
+  item.className = 'thumb';
+  item.type = 'button';
+  item.setAttribute('aria-label', `查看第 ${index + 1} 张照片`);
 
-      // 限制纹理尺寸，减少 iPhone 显存占用
-      const image = texture.image;
-      const maxSize = isIPhone ? 640 : 900;
-      if (image && Math.max(image.width, image.height) > maxSize) {
-        const scale = maxSize / Math.max(image.width, image.height);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(image.width * scale));
-        canvas.height = Math.max(1, Math.round(image.height * scale));
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-        texture.dispose();
-        const reduced = new THREE.CanvasTexture(canvas);
-        reduced.colorSpace = THREE.SRGBColorSpace;
-        reduced.generateMipmaps = false;
-        reduced.minFilter = THREE.LinearFilter;
-        reduced.magFilter = THREE.LinearFilter;
-        photoMeshes[index].material.map = reduced;
-      } else {
-        photoMeshes[index].material.map = texture;
-      }
-      photoMeshes[index].material.color.set(0xffffff);
-      photoMeshes[index].material.needsUpdate = true;
-      loadedPhotos++;
-      if (loadedPhotos === 1) hideLoading();
-    },
-    undefined,
-    () => {
-      loadedPhotos++;
-      if (loadedPhotos === photoFiles.length) hideLoading();
-    }
-  );
+  const image = document.createElement('img');
+  image.src = file;
+  image.alt = `我们的照片 ${index + 1}`;
+  image.loading = 'lazy';
+  image.decoding = 'async';
+
+  const number = document.createElement('span');
+  number.textContent = String(index + 1).padStart(2, '0');
+
+  item.append(image, number);
+  item.addEventListener('click', () => {
+    fullPhoto.src = file;
+    photoViewer.classList.add('show');
+  });
+  galleryGrid.appendChild(item);
 });
 
-// 点击照片查看大图
-const viewer = document.getElementById('viewer');
-const largeImage = document.getElementById('large');
-document.getElementById('close').addEventListener('click', () => {
-  viewer.classList.remove('show');
-  largeImage.src = '';
+document.getElementById('treeClose').addEventListener('click', () => {
+  gallery.classList.remove('show');
 });
-viewer.addEventListener('click', event => {
-  if (event.target === viewer) {
-    viewer.classList.remove('show');
-    largeImage.src = '';
+gallery.addEventListener('click', event => {
+  if (event.target === gallery) gallery.classList.remove('show');
+});
+document.getElementById('photoClose').addEventListener('click', () => {
+  photoViewer.classList.remove('show');
+  fullPhoto.src = '';
+});
+photoViewer.addEventListener('click', event => {
+  if (event.target === photoViewer) {
+    photoViewer.classList.remove('show');
+    fullPhoto.src = '';
   }
 });
 
@@ -365,11 +337,9 @@ canvas.addEventListener('pointerup', event => {
     pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
     pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hits = raycaster.intersectObjects(photoMeshes, false);
+    const hits = raycaster.intersectObject(treeHitArea, false);
     if (hits.length) {
-      const file = hits[0].object.userData.photo;
-      largeImage.src = file;
-      viewer.classList.add('show');
+      gallery.classList.add('show');
     }
   }
 });

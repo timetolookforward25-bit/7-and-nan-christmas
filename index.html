@@ -54,7 +54,7 @@ scene.fog=new THREE.FogExp2(0x030307,0.012);
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
 camera.position.set(0,2.8,13.8);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+const isMobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);\nrenderer.setPixelRatio(Math.min(devicePixelRatio,isMobile?1.2:1.7));
 renderer.setSize(innerWidth,innerHeight);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.45;
@@ -69,7 +69,7 @@ const tree=new THREE.Group();scene.add(tree);
 const treeHeight=6.7, baseRadius=2.35;
 const spiralMat=new THREE.PointsMaterial({color:0xffd9f2,size:.052,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
 const spiralPositions=[];
-for(let i=0;i<7200;i++){
+for(let i=0;i<(isMobile?4200:7200);i++){
  const t=i/7199, a=t*Math.PI*2*7.3;
  const r=.12+baseRadius*t;
  const y=-3.0+treeHeight*t;
@@ -80,7 +80,7 @@ const spiralGeo=new THREE.BufferGeometry();spiralGeo.setAttribute('position',new
 tree.add(new THREE.Points(spiralGeo,spiralMat));
 
 // Dense shimmering particles fill the conical silhouette.
-const count=12500, pos=new Float32Array(count*3), colors=new Float32Array(count*3);
+const count=isMobile?6500:12500, pos=new Float32Array(count*3), colors=new Float32Array(count*3);
 const c1=new THREE.Color(0xffd6f1),c2=new THREE.Color(0xffc65e),c3=new THREE.Color(0xffffff);
 for(let i=0;i<count;i++){
  const y=Math.random()*treeHeight-3.0;
@@ -120,7 +120,7 @@ const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferA
 ground.add(new THREE.Points(fg,new THREE.PointsMaterial({color:0xe8b95e,size:.026,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false})));
 
 // Snow.
-const snowN=1500,sp=new Float32Array(snowN*3),sv=[];
+const snowN=isMobile?650:1500,sp=new Float32Array(snowN*3),sv=[];
 for(let i=0;i<snowN;i++){sp[i*3]=(Math.random()-.5)*16;sp[i*3+1]=Math.random()*12-4;sp[i*3+2]=(Math.random()-.5)*13;sv.push(.006+Math.random()*.018);}
 const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(sp,3));
 const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.035,transparent:true,opacity:.75,depthWrite:false}));scene.add(snow);
@@ -129,8 +129,9 @@ const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,siz
 const photoGroup=new THREE.Group();tree.add(photoGroup);
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 const photoMeshes=[];
-const loader=new THREE.TextureLoader();
+const loader=new THREE.TextureLoader();\nloader.setCrossOrigin('anonymous');
 const goldFrame=new THREE.MeshBasicMaterial({color:0xe7c17a,side:THREE.DoubleSide});
+const photoMaterials=[];
 photoFiles.forEach((file,i)=>{
  const t=(i+.5)/photoFiles.length, angle=t*Math.PI*2*2.0+.3, r=baseRadius*(1-t)*.78+.48, y=-2.55+t*5.5;
  const frame=new THREE.Mesh(new THREE.PlaneGeometry(.88,1.08),goldFrame);
@@ -140,10 +141,35 @@ photoFiles.forEach((file,i)=>{
  const mat=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
  const image=new THREE.Mesh(new THREE.PlaneGeometry(.78,.94),mat);
  image.position.z=.012;frame.add(image);frame.userData.image=image;photoMeshes.push(frame);
- loader.load(file,tex=>{tex.colorSpace=THREE.SRGBColorSpace;mat.map=tex;mat.needsUpdate=true;},undefined,()=>{mat.color.set(0x7a526d);});
- // small golden halo behind each memory
- const halo=new THREE.PointLight(0xffd58b,1.8,2.2);halo.position.copy(frame.position);photoGroup.add(halo);
+ photoMaterials.push(mat);
+ const halo=new THREE.PointLight(0xffd58b,1.2,1.8);halo.position.copy(frame.position);photoGroup.add(halo);
 });
+// 逐张加载，并在进入 GPU 前缩小图片，减少 iPhone 的内存压力。
+const loadPhoto=(index=0)=>{
+ if(index>=photoFiles.length)return;
+ loader.load(photoFiles[index],source=>{
+   const img=source.image;
+   const maxSide=isMobile?640:900;
+   const scale=Math.min(1,maxSide/Math.max(img.width,img.height));
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(img.width*scale));
+   canvas.height=Math.max(1,Math.round(img.height*scale));
+   const ctx=canvas.getContext('2d',{alpha:false});
+   ctx.drawImage(img,0,0,canvas.width,canvas.height);
+   source.dispose();
+   const tex=new THREE.CanvasTexture(canvas);
+   tex.colorSpace=THREE.SRGBColorSpace;
+   photoMaterials[index].map=tex;
+   photoMaterials[index].needsUpdate=true;
+   const label=document.querySelector('#loading div');
+   if(label)label.textContent=`正在加载回忆 ${index+1}/${photoFiles.length}`;
+   if(index===0)document.getElementById('loading').classList.add('hide');
+   loadPhoto(index+1);
+ },undefined,()=>{
+   photoMaterials[index].color.set(0x7a526d);
+   loadPhoto(index+1);
+ });
+};
 
 // Mouse and touch orbit controls, kept intentionally simple for mobile.
 let down=false,lastX=0,lastY=0,rotY=0,rotX=0,zoom=13.8,moved=false;
@@ -170,7 +196,8 @@ function animate(){
  renderer.render(scene,camera);
 }
 animate();
-setTimeout(()=>document.getElementById('loading').classList.add('hide'),900);
+loadPhoto();
+setTimeout(()=>document.getElementById('loading').classList.add('hide'),1200);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
 </body>

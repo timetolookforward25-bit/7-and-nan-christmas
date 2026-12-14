@@ -18,8 +18,8 @@ h1{font-size:clamp(23px,5vw,42px);font-weight:400;letter-spacing:.24em;margin:0 
 #hint{font:11px/1.8 sans-serif;letter-spacing:.12em;color:#dba9ca;margin-top:9px}
 #loading{position:fixed;inset:0;display:grid;place-items:center;background:#09030a;color:#ffd5ed;letter-spacing:.2em;z-index:5;transition:opacity .7s}
 #loading.hide{opacity:0;pointer-events:none}
-#photoOrbit{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .55s}
-#photoOrbit.show{opacity:1}
+#photoOrbit{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .55s}
+#photoOrbit.show{opacity:1;visibility:visible;pointer-events:auto}
 .hanging-photo{position:absolute;width:clamp(58px,14vw,104px);aspect-ratio:3/4;padding:4px 4px 13px;border:1px solid #ffd4ed;border-radius:5px;background:linear-gradient(145deg,#fff4fb,#e9b8d7);box-shadow:0 0 18px #ff8bd477,0 5px 16px #0009;pointer-events:auto;cursor:pointer;transform:translate(-50%,-50%);animation:sway 4.5s ease-in-out infinite;transform-origin:50% -24px}
 .hanging-photo::before{content:"";position:absolute;width:1px;height:clamp(18px,4vh,38px);background:linear-gradient(#f8d9eb,#d99bc3);left:50%;bottom:100%;opacity:.9}
 .hanging-photo img{display:block;width:100%;height:100%;object-fit:cover;background:#281025}
@@ -259,12 +259,10 @@ const photoPositions = [
   [28, 31], [70, 28], [18, 49], [82, 49], [30, 68], [70, 68], [50, 17]
 ];
 
-// 图片代理按需转换 WebP：小相框 360px，点击后加载清晰大图。
+// 直接从 GitHub 原图源加载，避开 iPhone Safari 对第三方图片代理的兼容问题。
 const rawImageBase = 'https://raw.githubusercontent.com/timetolookforward25-bit/7-and-nan-christmas/main/';
-function optimizedImageUrl(file, width, quality) {
-  const source = rawImageBase + file;
-  return 'https://wsrv.nl/?url=' + encodeURIComponent(source) +
-    '&w=' + width + '&output=webp&q=' + quality + '&we=1&maxage=1y';
+function originalImageUrl(file) {
+  return rawImageBase + encodeURIComponent(file).replace(/%2F/g, '/');
 }
 
 photoFiles.forEach((file, index) => {
@@ -278,31 +276,31 @@ photoFiles.forEach((file, index) => {
   frame.setAttribute('aria-label', '查看第 ' + (index + 1) + ' 张照片');
 
   const image = document.createElement('img');
-  image.src = optimizedImageUrl(file, 360, 74);
   image.alt = '回忆照片 ' + (index + 1);
-  image.loading = 'lazy';
+  image.loading = 'eager';
   image.decoding = 'async';
-  image.onerror = () => {
-    image.onerror = null;
-    image.src = file;
-  };
+  image.dataset.file = file;
   const number = document.createElement('span');
   number.textContent = 'MEMORY ' + String(index + 1).padStart(2, '0');
   frame.append(image, number);
   frame.addEventListener('click', () => {
     fullPhoto.decoding = 'async';
-    fullPhoto.onerror = () => {
-      fullPhoto.onerror = null;
-      fullPhoto.src = file;
-    };
-    fullPhoto.src = optimizedImageUrl(file, 1600, 84);
+    fullPhoto.onerror = null;
+    fullPhoto.src = originalImageUrl(file);
     photoViewer.classList.add('show');
   });
   photoOrbit.appendChild(frame);
 });
 
 function togglePhotoOrnaments() {
-  photoOrbit.classList.toggle('show');
+  const opening = !photoOrbit.classList.contains('show');
+  photoOrbit.classList.toggle('show', opening);
+  if (opening) {
+    // 用户点击树时再开始加载七张缩略图，Safari 不必猜测隐藏图片何时需要加载。
+    photoOrbit.querySelectorAll('img[data-file]').forEach(image => {
+      if (!image.src) image.src = originalImageUrl(image.dataset.file);
+    });
+  }
 }
 document.getElementById('photoClose').addEventListener('click', () => {
   photoViewer.classList.remove('show');

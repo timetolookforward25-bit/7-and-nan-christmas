@@ -1,114 +1,177 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#071b15">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#050509">
 <title>7和楠的圣诞树</title>
 <style>
-*{box-sizing:border-box}
-body{
-margin:0;min-height:100vh;overflow-x:hidden;
-background:radial-gradient(ellipse at 50% 35%,#214735,#071710 75%);
-color:#ffe8b0;font-family:"Microsoft YaHei",serif;
-text-align:center
-}
-h1{font-size:32px;letter-spacing:5px;margin:35px 0 12px;text-shadow:0 0 20px #ffdc83}
-.desc{font-size:14px;line-height:2;color:#e9d9b8;padding:0 15px}
-.tree{position:relative;width:360px;height:510px;max-width:100%;margin:10px auto}
-.tier{position:absolute;left:50%;transform:translateX(-50%);width:0;height:0;border-left:var(--w) solid transparent;border-right:var(--w) solid transparent;border-bottom:var(--h) solid var(--c)}
-.t1{top:25px;--w:55px;--h:125px;--c:#1b6648}
-.t2{top:90px;--w:95px;--h:155px;--c:#15583c}
-.t3{top:175px;--w:140px;--h:180px;--c:#104a34}
-.t4{top:270px;--w:175px;--h:190px;--c:#0b3b2b}
-.trunk{position:absolute;top:430px;left:calc(50% - 19px);width:38px;height:65px;background:#80502f}
-.star{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:42px;color:#ffe58e;text-shadow:0 0 20px gold;animation:shine 1.5s infinite alternate}
-@keyframes shine{to{filter:brightness(1.7)}}
-.photo{position:absolute;width:76px;height:76px;padding:4px;border-radius:50%;background:linear-gradient(135deg,#fff1b4,#ad7931,#ffe6a0);box-shadow:0 0 15px #ffda7955;z-index:3;cursor:pointer}
-.photo img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #fff1c5}
-.p1{top:52px;left:calc(50% - 38px)}
-.p2{top:145px;left:calc(50% - 125px)}
-.p3{top:145px;left:calc(50% + 49px)}
-.p4{top:260px;left:calc(50% - 160px)}
-.p5{top:260px;left:calc(50% + 84px)}
-.p6{top:370px;left:calc(50% - 100px)}
-.p7{top:370px;left:calc(50% + 24px)}
-.light{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff0a8;box-shadow:0 0 10px 4px #ffdc73;z-index:2;animation:blink 1s infinite alternate}
-@keyframes blink{to{opacity:.3}}
-.signature{font-size:25px;letter-spacing:6px;color:#ffe2a0;margin-top:0}
-.signature small{display:block;font-size:10px;letter-spacing:3px;margin-top:10px;color:#c9b58d}
-.hint{font-size:11px;color:#c7b895;margin:15px}
-.snow{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}
-.flake{position:absolute;top:-15px;color:white;animation:fall linear infinite}
-@keyframes fall{to{transform:translateY(110vh) translateX(40px)}}
-.modal{display:none;position:fixed;inset:0;background:#000e;z-index:10;align-items:center;justify-content:center;padding:20px}
-.modal.open{display:flex}
-.modal img{max-width:95%;max-height:85vh;object-fit:contain;border:4px solid #e9cb82;border-radius:10px}
-@media(max-width:390px){.tree{transform:scale(.88);transform-origin:top center;margin-bottom:-60px}h1{font-size:27px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030307;color:#fff}
+body{font-family:Georgia,"Noto Serif SC",serif}
+#stage{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#top{position:fixed;top:5.5%;left:0;width:100%;text-align:center;pointer-events:none;text-shadow:0 0 16px #f7dca5,0 2px 8px #000}
+h1{font-size:clamp(23px,5vw,42px);font-weight:400;letter-spacing:.24em;margin:0 0 10px;color:#fff0dc}
+#sub{font-size:clamp(10px,2.5vw,14px);letter-spacing:.18em;color:#e5cba9}
+#bottom{position:fixed;bottom:5%;left:0;width:100%;text-align:center;pointer-events:none;text-shadow:0 0 12px #e8c47d}
+#signature{font-size:clamp(21px,4vw,30px);letter-spacing:.35em;color:#f5dfb7}
+#hint{font:11px/1.8 sans-serif;letter-spacing:.12em;color:#cbbba4;margin-top:9px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#030307;color:#e8d6b7;letter-spacing:.2em;z-index:5;transition:opacity .8s}
+#loading.hide{opacity:0;pointer-events:none}
+#viewer{position:fixed;inset:0;background:#000e;display:none;align-items:center;justify-content:center;z-index:8;padding:24px}
+#viewer.show{display:flex}
+#viewer img{max-width:92vw;max-height:82vh;object-fit:contain;border:2px solid #e8c98f;box-shadow:0 0 35px #e8c98f66}
+#close{position:absolute;right:22px;top:22px;color:#fff;background:#ffffff22;border:1px solid #ffffff55;border-radius:50%;width:42px;height:42px;font-size:24px}
+#credit{position:fixed;bottom:12px;right:14px;color:#8f806d;font:9px sans-serif;opacity:.55}
 </style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
 </head>
 <body>
-<div class="snow" id="snow"></div>
-<h1>7和楠的圣诞树</h1>
-<p class="desc">遇见你之前，圣诞只是一个节日。<br>遇见你之后，每一天都值得期待。</p>
+<div id="stage"></div>
+<div id="top"><h1>7和楠的圣诞树</h1><div id="sub">A LITTLE UNIVERSE, MADE OF OUR MEMORIES</div></div>
+<div id="bottom"><div id="signature">7 &amp; 楠</div><div id="hint">拖动旋转 · 双指/滚轮缩放 · 点击照片查看</div></div>
+<div id="loading">正在点亮我们的圣诞树…</div>
+<div id="viewer"><button id="close">×</button><img id="large" alt="珍藏的瞬间"></div>
+<div id="credit">MERRY CHRISTMAS</div>
+<script type="module">
+import * as THREE from 'three';
 
-<div class="tree">
-<div class="star">★</div>
-<div class="tier t1"></div>
-<div class="tier t2"></div>
-<div class="tier t3"></div>
-<div class="tier t4"></div>
-<div class="trunk"></div>
+const photoFiles=[
+'Image_1797233839204_930.jpg',
+'Image_1797233841576_939.jpg',
+'Image_1797233843479_303.jpg',
+'Image_1797233847870_958.jpg',
+'Image_1797233851050_363.jpg',
+'Image_1797233973257_87.jpg',
+'Image_1797234018757_38.png'
+];
 
-<div class="photo p1"><img src="Image_1797233839204_930.jpg"></div>
-<div class="photo p2"><img src="Image_1797233841576_939.jpg"></div>
-<div class="photo p3"><img src="Image_1797233843479_303.jpg"></div>
-<div class="photo p4"><img src="Image_1797233847870_958.jpg"></div>
-<div class="photo p5"><img src="Image_1797233851050_363.jpg"></div>
-<div class="photo p6"><img src="Image_1797233973257_87.jpg"></div>
-<div class="photo p7"><img src="Image_1797234018757_38.png"></div>
-</div>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x030307);
+scene.fog=new THREE.FogExp2(0x030307,0.012);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);
+camera.position.set(0,2.8,13.8);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.45;
+document.getElementById('stage').appendChild(renderer.domElement);
 
-<div class="signature">
-7 &amp; 楠
-<small>MERRY CHRISTMAS · ALWAYS WITH YOU</small>
-</div>
-<p class="hint">轻触照片，看看被珍藏的瞬间</p>
+scene.add(new THREE.AmbientLight(0xffdcb0,1.05));
+const key=new THREE.PointLight(0xffd58a,100,30);key.position.set(0,5,4);scene.add(key);
+const pink=new THREE.PointLight(0xf6b9e8,48,18);pink.position.set(-3,1,2);scene.add(pink);
+const gold=new THREE.PointLight(0xffc65d,65,20);gold.position.set(4,-1,-2);scene.add(gold);
 
-<div class="modal" id="modal">
-<img id="big">
-</div>
-
-<script>
-const snow=document.getElementById('snow');
-for(let i=0;i<45;i++){
-let f=document.createElement('span');
-f.className='flake';
-f.textContent='❄';
-f.style.left=Math.random()*100+'%';
-f.style.fontSize=(8+Math.random()*12)+'px';
-f.style.animationDuration=(6+Math.random()*10)+'s';
-f.style.animationDelay=(-Math.random()*15)+'s';
-snow.appendChild(f);
+const tree=new THREE.Group();scene.add(tree);
+const treeHeight=6.7, baseRadius=2.35;
+const spiralMat=new THREE.PointsMaterial({color:0xffd9f2,size:.052,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false});
+const spiralPositions=[];
+for(let i=0;i<7200;i++){
+ const t=i/7199, a=t*Math.PI*2*7.3;
+ const r=.12+baseRadius*t;
+ const y=-3.0+treeHeight*t;
+ const jitter=(Math.random()-.5)*.13;
+ spiralPositions.push(Math.cos(a)*(r+jitter),y+(Math.random()-.5)*.12,Math.sin(a)*(r+jitter));
 }
-document.querySelectorAll('.photo').forEach(p=>{
-p.onclick=()=>{
-document.getElementById('big').src=p.querySelector('img').src;
-document.getElementById('modal').classList.add('open');
-};
+const spiralGeo=new THREE.BufferGeometry();spiralGeo.setAttribute('position',new THREE.Float32BufferAttribute(spiralPositions,3));
+tree.add(new THREE.Points(spiralGeo,spiralMat));
+
+// Dense shimmering particles fill the conical silhouette.
+const count=12500, pos=new Float32Array(count*3), colors=new Float32Array(count*3);
+const c1=new THREE.Color(0xffd6f1),c2=new THREE.Color(0xffc65e),c3=new THREE.Color(0xffffff);
+for(let i=0;i<count;i++){
+ const y=Math.random()*treeHeight-3.0;
+ const t=(y+3)/treeHeight, maxR=(1-t)*baseRadius;
+ const rr=Math.sqrt(Math.random())*maxR, a=Math.random()*Math.PI*2;
+ pos[i*3]=Math.cos(a)*rr;pos[i*3+1]=y;pos[i*3+2]=Math.sin(a)*rr;
+ const c=Math.random()<.18?c2:(Math.random()<.5?c1:c3);
+ colors[i*3]=c.r;colors[i*3+1]=c.g;colors[i*3+2]=c.b;
+}
+const dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));dustGeo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({size:.035,vertexColors:true,transparent:true,opacity:.82,blending:THREE.AdditiveBlending,depthWrite:false}));tree.add(dust);
+
+// Golden spiral ribbon made of glowing points.
+const ribbonPos=[];
+for(let i=0;i<1800;i++){const t=i/1799,a=t*Math.PI*2*5.8,r=.2+2.42*t;ribbonPos.push(Math.cos(a)*r,-2.9+6.4*t,Math.sin(a)*r);}
+const ribbonGeo=new THREE.BufferGeometry();ribbonGeo.setAttribute('position',new THREE.Float32BufferAttribute(ribbonPos,3));
+tree.add(new THREE.Points(ribbonGeo,new THREE.PointsMaterial({color:0xffc75e,size:.026,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false})));
+
+// Star at the top.
+const starGroup=new THREE.Group();starGroup.position.set(0,3.95,0);tree.add(starGroup);
+const starShape=new THREE.Shape();
+for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?.36:.16;const x=Math.cos(a)*r,y=Math.sin(a)*r;i===0?starShape.moveTo(x,y):starShape.lineTo(x,y);}
+starShape.closePath();
+const star=new THREE.Mesh(new THREE.ShapeGeometry(starShape),new THREE.MeshBasicMaterial({color:0xfff1b3,side:THREE.DoubleSide}));
+starGroup.add(star);
+const starGlow=new THREE.PointLight(0xffe7a0,18,5);starGlow.position.set(0,0,.3);starGroup.add(starGlow);
+
+// Ground galaxy: rings plus golden dust.
+const ground=new THREE.Group();ground.position.y=-3.15;tree.add(ground);
+for(let j=0;j<5;j++){
+ const ring=new THREE.Mesh(new THREE.RingGeometry(2.35+j*.34,2.37+j*.34,180),new THREE.MeshBasicMaterial({color:j%2?0x9c6a36:0xe4b96c,transparent:true,opacity:.22,side:THREE.DoubleSide}));
+ ring.rotation.x=-Math.PI/2;ground.add(ring);
+}
+const floorN=7500,fp=new Float32Array(floorN*3);
+for(let i=0;i<floorN;i++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*5.8;fp[i*3]=Math.cos(a)*r;fp[i*3+1]=(Math.random()-.5)*.035;fp[i*3+2]=Math.sin(a)*r;}
+const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(fp,3));
+ground.add(new THREE.Points(fg,new THREE.PointsMaterial({color:0xe8b95e,size:.026,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false})));
+
+// Snow.
+const snowN=1500,sp=new Float32Array(snowN*3),sv=[];
+for(let i=0;i<snowN;i++){sp[i*3]=(Math.random()-.5)*16;sp[i*3+1]=Math.random()*12-4;sp[i*3+2]=(Math.random()-.5)*13;sv.push(.006+Math.random()*.018);}
+const snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(sp,3));
+const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.035,transparent:true,opacity:.75,depthWrite:false}));scene.add(snow);
+
+// Seven photo frames placed around the tree in a rising spiral.
+const photoGroup=new THREE.Group();tree.add(photoGroup);
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+const photoMeshes=[];
+const loader=new THREE.TextureLoader();
+const goldFrame=new THREE.MeshBasicMaterial({color:0xe7c17a,side:THREE.DoubleSide});
+photoFiles.forEach((file,i)=>{
+ const t=(i+.5)/photoFiles.length, angle=t*Math.PI*2*2.0+.3, r=baseRadius*(1-t)*.78+.48, y=-2.55+t*5.5;
+ const frame=new THREE.Mesh(new THREE.PlaneGeometry(.88,1.08),goldFrame);
+ frame.position.set(Math.cos(angle)*r,y,Math.sin(angle)*r);
+ frame.lookAt(0,y,0);frame.rotateY(Math.PI);
+ frame.userData.photo=file;photoGroup.add(frame);
+ const mat=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});
+ const image=new THREE.Mesh(new THREE.PlaneGeometry(.78,.94),mat);
+ image.position.z=.012;frame.add(image);frame.userData.image=image;photoMeshes.push(frame);
+ loader.load(file,tex=>{tex.colorSpace=THREE.SRGBColorSpace;mat.map=tex;mat.needsUpdate=true;},undefined,()=>{mat.color.set(0x7a526d);});
+ // small golden halo behind each memory
+ const halo=new THREE.PointLight(0xffd58b,1.8,2.2);halo.position.copy(frame.position);photoGroup.add(halo);
 });
-document.getElementById('modal').onclick=()=>{
-document.getElementById('modal').classList.remove('open');
-};
-const tree=document.querySelector('.tree');
-for(let i=0;i<22;i++){
-let l=document.createElement('i');
-l.className='light';
-l.style.top=(100+i*13)+'px';
-l.style.left=(15+Math.random()*70)+'%';
-tree.appendChild(l);
+
+// Mouse and touch orbit controls, kept intentionally simple for mobile.
+let down=false,lastX=0,lastY=0,rotY=0,rotX=0,zoom=13.8,moved=false;
+const el=renderer.domElement;
+el.addEventListener('pointerdown',e=>{down=true;moved=false;lastX=e.clientX;lastY=e.clientY;el.setPointerCapture(e.pointerId);});
+el.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)+Math.abs(dy)>3)moved=true;rotY+=dx*.006;rotX=Math.max(-.55,Math.min(.55,rotX+dy*.003));lastX=e.clientX;lastY=e.clientY;});
+el.addEventListener('pointerup',e=>{down=false;if(!moved){pointer.x=e.clientX/innerWidth*2-1;pointer.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(photoMeshes,true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.photo)o=o.parent;if(o?.userData.photo){document.getElementById('large').src=o.userData.photo;document.getElementById('viewer').classList.add('show');}}}});
+el.addEventListener('wheel',e=>{zoom=Math.max(8.5,Math.min(20,zoom+e.deltaY*.008));},{passive:true});
+document.getElementById('close').onclick=()=>document.getElementById('viewer').classList.remove('show');
+document.getElementById('viewer').onclick=e=>{if(e.target.id==='viewer')e.currentTarget.classList.remove('show');};
+
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);const t=clock.getElapsedTime();
+ if(!down)rotY+=.0017;
+ tree.rotation.y=rotY;tree.rotation.x=rotX;
+ camera.position.z+=(zoom-camera.position.z)*.06;
+ camera.lookAt(0,.1,0);
+ starGroup.rotation.y=Math.sin(t*.8)*.25;star.scale.setScalar(1+Math.sin(t*3)*.07);
+ dust.rotation.y=-t*.018;ground.rotation.y=t*.012;
+ const p=snowGeo.attributes.position;
+ for(let i=0;i<snowN;i++){p.array[i*3+1]-=sv[i];p.array[i*3]+=.002*Math.sin(t+i);if(p.array[i*3+1]<-4){p.array[i*3+1]=8;}}
+ p.needsUpdate=true;
+ renderer.render(scene,camera);
 }
+animate();
+setTimeout(()=>document.getElementById('loading').classList.add('hide'),900);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 </script>
 </body>
 </html>
